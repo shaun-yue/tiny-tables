@@ -36,6 +36,7 @@ let activeShopTab = 'buddies';
 let calYear = new Date().getFullYear();
 let calMonth = new Date().getMonth();
 let syncTimer = null;
+let lastPullCheckMs = 0;
 let lastSyncState = { status: 'idle', label: 'Not linked' };
 
 let drill = null; // Active drill state
@@ -127,6 +128,33 @@ function scheduleCloudSync() {
     lastSyncState = { status: res.status };
     updateSyncUI(profile);
   }, 900);
+}
+
+async function pullLatestFromCloud(profile, { force = false, silent = true } = {}) {
+  if (!profile || !profile.syncCode) return false;
+  if (!force && activeView === 'drill') return false;
+  const now = Date.now();
+  if (!force && now - lastPullCheckMs < 10_000) return false;
+  lastPullCheckMs = now;
+
+  const res = await pullProfileFromCloud(profile.syncCode);
+  if (res.ok && res.profile && (res.profile.updatedAt || 0) > (profile.updatedAt || 0)) {
+    res.profile.syncCode = profile.syncCode;
+    store.profiles[profile.id] = res.profile;
+    saveStore(store);
+    lastSyncState = { status: 'synced' };
+    renderHeader();
+    if (activeView === 'home') renderHome();
+    if (activeView === 'rewards') renderRewards();
+    if (activeView === 'progress') renderProgress();
+    if (!silent) showToast('☁️ Pulled latest progress!');
+    else showToast('☁️ Synced latest progress!');
+    return true;
+  }
+
+  lastSyncState = { status: res.status === 'not_found' ? 'offline' : res.status };
+  updateSyncUI(profile);
+  return false;
 }
 
 async function linkAndPullSyncCode(rawCode) {
@@ -432,6 +460,7 @@ function openBuddyPickerModal() {
         playTap();
         profile.buddy = b.id;
         saveStore(store);
+        scheduleCloudSync();
         renderHeader();
         renderHome();
         $('#buddy-picker-modal').classList.add('hidden');
@@ -441,6 +470,7 @@ function openBuddyPickerModal() {
         profile.unlockedBuddies.push(b.id);
         profile.buddy = b.id;
         saveStore(store);
+        scheduleCloudSync();
         playUnlock();
         launchConfetti(45);
         renderHeader();
@@ -1055,6 +1085,7 @@ function renderRewards() {
           playTap();
           profile.buddy = b.id;
           saveStore(store);
+          scheduleCloudSync();
           renderHeader();
           renderRewards();
         } else if (profile.stars >= b.cost) {
@@ -1062,6 +1093,7 @@ function renderRewards() {
           profile.unlockedBuddies.push(b.id);
           profile.buddy = b.id;
           saveStore(store);
+          scheduleCloudSync();
           playUnlock();
           launchConfetti(45);
           showToast(`🎉 Unlocked ${b.name}!`);
@@ -1095,6 +1127,7 @@ function renderRewards() {
           playTap();
           profile.hat = h.id;
           saveStore(store);
+          scheduleCloudSync();
           renderHeader();
           renderRewards();
         } else if (profile.stars >= h.cost) {
@@ -1102,6 +1135,7 @@ function renderRewards() {
           profile.unlockedHats.push(h.id);
           profile.hat = h.id;
           saveStore(store);
+          scheduleCloudSync();
           playUnlock();
           launchConfetti(40);
           showToast(`🎩 Unlocked ${h.name}!`);
@@ -1541,6 +1575,9 @@ function wireEvents() {
     lastSyncState = { status: 'syncing' };
     updateSyncUI(profile);
 
+    const pulledNewer = await pullLatestFromCloud(profile, { force: true, silent: false });
+    if (pulledNewer) return;
+
     const res = await pushProfileToCloud(profile);
     saveStore(store);
     lastSyncState = { status: res.status };
@@ -1551,6 +1588,18 @@ function wireEvents() {
     } else {
       showToast(res.message || 'Saved locally');
     }
+  });
+
+  // Auto-pull latest progress when waking a background tab or refocusing the window
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+      const profile = getActiveProfile(store);
+      if (profile && profile.syncCode) pullLatestFromCloud(profile);
+    }
+  });
+  window.addEventListener('focus', () => {
+    const profile = getActiveProfile(store);
+    if (profile && profile.syncCode) pullLatestFromCloud(profile);
   });
 
   $('#link-sync-form').addEventListener('submit', async (e) => {
@@ -1604,19 +1653,7 @@ function init() {
     renderHeader();
     renderHome();
     if (profile.syncCode) {
-      pullProfileFromCloud(profile.syncCode).then((res) => {
-        if (res.ok && res.profile && (res.profile.updatedAt || 0) > (profile.updatedAt || 0)) {
-          store.profiles[profile.id] = res.profile;
-          saveStore(store);
-          lastSyncState = { status: 'synced' };
-          renderHeader();
-          if (activeView === 'home') renderHome();
-          if (activeView === 'progress') renderProgress();
-        } else {
-          lastSyncState = { status: res.status === 'not_found' ? 'offline' : res.status };
-          updateSyncUI(profile);
-        }
-      });
+      pullLatestFromCloud(profile, { force: true, silent: true });
     }
   }
 }
