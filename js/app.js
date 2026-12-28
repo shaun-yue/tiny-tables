@@ -469,6 +469,7 @@ function openBuddyPickerModal() {
         profile.stars -= b.cost;
         profile.unlockedBuddies.push(b.id);
         profile.buddy = b.id;
+        const newBadges = checkBadges(profile);
         saveStore(store);
         scheduleCloudSync();
         playUnlock();
@@ -477,6 +478,7 @@ function openBuddyPickerModal() {
         renderHome();
         $('#buddy-picker-modal').classList.add('hidden');
         showToast(`🎉 Unlocked ${b.name}!`);
+        announceBadges(newBadges);
       } else {
         playWrong();
         showToast(`Need ${b.cost - profile.stars} more ⭐ to unlock ${b.name}!`);
@@ -966,7 +968,14 @@ function finishDrill() {
   if (profile.history.length > 30) profile.history.pop();
 
   // Check badge unlocks
-  const newlyUnlocked = checkBadges(profile, { accuracy, timeSec, count: drill.totalMain });
+  const newlyUnlocked = checkBadges(profile, {
+    accuracy,
+    timeSec,
+    count: drill.totalMain,
+    maxCombo: drill.maxCombo,
+    isNewBest,
+    hadCorrections: drill.missedFacts.length > 0
+  });
 
   saveStore(store);
   scheduleCloudSync();
@@ -1020,7 +1029,7 @@ function finishDrill() {
   });
 }
 
-function checkBadges(profile, run) {
+function checkBadges(profile, run = {}) {
   const unlocked = [];
   const grant = (id) => {
     if (!profile.badges.includes(id)) {
@@ -1030,21 +1039,56 @@ function checkBadges(profile, run) {
     }
   };
 
+  // Drill milestones
   if (profile.totalDrills >= 1) grant('first_drill');
+  if (profile.totalDrills >= 3) grant('drills_3');
   if (profile.totalDrills >= 5) grant('drills_5');
   if (profile.totalDrills >= 15) grant('drills_15');
+  if (profile.totalDrills >= 30) grant('drills_30');
+  if (profile.totalDrills >= 50) grant('drills_50');
+
+  // Accuracy & combos
   if (run.accuracy === 100) grant('perfect_sheet');
+  if ((profile.perfectDrills || 0) >= 5) grant('perfect_5');
+  if ((run.maxCombo || 0) >= 10) grant('combo_10');
+  if ((run.maxCombo || 0) >= 20) grant('combo_20');
+  if (run.hadCorrections) grant('comeback_kid');
+
+  // Streaks
   if (profile.streak >= 3) grant('streak_3');
   if (profile.streak >= 7) grant('streak_7');
-  if (run.count >= 20 && run.timeSec <= 60) grant('speed_star');
+  if (profile.streak >= 14) grant('streak_14');
+  if (profile.streak >= 30) grant('streak_30');
 
+  // Speed & records
+  if (run.isNewBest) grant('record_breaker');
+  if ((run.count || 0) >= 20 && run.timeSec <= 60) grant('speed_star');
+  if ((run.count || 0) >= 20 && run.timeSec <= 40) grant('lightning_40');
+
+  // Table mastery
+  const masteredTables = [];
   for (let t = 1; t <= 12; t++) {
-    if (getTableStars(profile, t) === 3) {
-      grant('table_master');
-      break;
-    }
+    if (getTableStars(profile, t) === 3) masteredTables.push(t);
   }
+  if (masteredTables.length >= 1) grant('table_master');
+  if ([2, 5, 10].every((t) => masteredTables.includes(t))) grant('starter_squad');
+  if ([6, 7, 8, 9].some((t) => masteredTables.includes(t))) grant('tricky_tamer');
+  if (masteredTables.length >= 6) grant('halfway_hero');
+  if (masteredTables.length === 12) grant('grand_master');
+
+  // Collection milestones (exclude free 'none' hat)
+  const ownedHatsCount = (profile.unlockedHats || []).filter((h) => h !== 'none').length;
+  if (ownedHatsCount >= 3) grant('fashionista');
+  if (ownedHatsCount >= 10) grant('wardrobe_10');
+  if ((profile.unlockedBuddies || []).length >= 6) grant('buddy_collector');
+
   return unlocked;
+}
+
+function announceBadges(badges) {
+  badges.forEach((b, i) => {
+    setTimeout(() => showToast(`🏆 Badge Unlocked: ${b.name}!`), 500 + i * 900);
+  });
 }
 
 // ---------- Rewards & Shop View ----------
@@ -1092,11 +1136,13 @@ function renderRewards() {
           profile.stars -= b.cost;
           profile.unlockedBuddies.push(b.id);
           profile.buddy = b.id;
+          const newBadges = checkBadges(profile);
           saveStore(store);
           scheduleCloudSync();
           playUnlock();
           launchConfetti(45);
           showToast(`🎉 Unlocked ${b.name}!`);
+          announceBadges(newBadges);
           renderHeader();
           renderRewards();
         } else {
@@ -1134,11 +1180,13 @@ function renderRewards() {
           profile.stars -= h.cost;
           profile.unlockedHats.push(h.id);
           profile.hat = h.id;
+          const newBadges = checkBadges(profile);
           saveStore(store);
           scheduleCloudSync();
           playUnlock();
           launchConfetti(40);
           showToast(`🎩 Unlocked ${h.name}!`);
+          announceBadges(newBadges);
           renderHeader();
           renderRewards();
         } else {
