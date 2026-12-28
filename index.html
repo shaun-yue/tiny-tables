@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Koala Times — Fun Times Tables Drills</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Confetti Canvas -->
+  <canvas id="confetti-canvas" aria-hidden="true"></canvas>
+
+  <!-- Floating Reward Toast Container -->
+  <div id="toast-container" aria-live="polite"></div>
+
+  <!-- Top Navigation Bar -->
+  <header id="top-bar" class="top-bar">
+    <div class="top-bar-inner">
+      <button id="profile-btn" class="profile-pill" title="Switch or edit profile">
+        <span id="header-avatar" class="header-avatar"></span>
+        <span id="header-name" class="header-name">Player</span>
+      </button>
+
+      <div class="stats-pills">
+        <div class="stat-pill streak-pill" title="Daily practice streak">
+          <span class="pill-icon">🔥</span>
+          <span id="header-streak">0</span>
+        </div>
+        <div class="stat-pill stars-pill" title="Stars earned">
+          <span class="pill-icon">⭐</span>
+          <span id="header-stars">0</span>
+        </div>
+        <button id="sound-toggle" class="icon-btn" title="Toggle sound effects" aria-label="Toggle sound">
+          🔊
+        </button>
+        <button id="settings-btn" class="icon-btn" title="Drill settings" aria-label="Drill settings">
+          ⚙️
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main App Container -->
+  <main id="app-main" class="app-main">
+
+    <!-- VIEW 1: HOME / PRACTICE HUB -->
+    <section id="view-home" class="view active" aria-label="Practice Hub">
+      <!-- Mascot Welcome & Daily Habit Card -->
+      <div class="card hero-card">
+        <div class="hero-mascot-col">
+          <button id="home-mascot-btn" type="button" class="mascot-stage-btn" title="Tap to change your buddy" aria-label="Change your buddy">
+            <div id="home-mascot" class="mascot-stage mascot-bounce"></div>
+            <span class="mascot-edit-badge">✨ Switch</span>
+          </button>
+        </div>
+        <div class="hero-info-col">
+          <div id="home-speech" class="speech-bubble">
+            G'day! Ready for a quick times tables drill?
+          </div>
+
+          <div class="daily-goal-box">
+            <div class="daily-goal-header">
+              <span class="daily-goal-label">🎯 Today's Goal</span>
+              <span id="daily-goal-text" class="daily-goal-count">0 / 1 drill</span>
+            </div>
+            <div class="progress-track">
+              <div id="daily-goal-bar" class="progress-fill" style="width: 0%"></div>
+            </div>
+            <div id="week-dots" class="week-dots" aria-label="Weekly practice streak"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Choose Times Tables Card -->
+      <div class="card">
+        <div class="card-header-row">
+          <div>
+            <h2 class="section-title">Pick Your Times Tables</h2>
+            <p class="section-sub">Tap one or more tables to practise</p>
+          </div>
+          <div class="preset-chips">
+            <button class="chip-btn" data-preset="starter">Easy (2, 5, 10)</button>
+            <button class="chip-btn" data-preset="middle">Mid (3, 4, 11)</button>
+            <button class="chip-btn" data-preset="tricky">Tricky (6–9, 12)</button>
+            <button class="chip-btn" data-preset="all">All (1–12)</button>
+          </div>
+        </div>
+
+        <div id="tables-grid" class="tables-grid" role="group" aria-label="Times tables 1 to 12"></div>
+
+        <div class="start-footer">
+          <button id="drill-style-summary" type="button" class="style-summary-pill" title="Change drill settings">
+            <span id="style-summary-text">20 Qs · Shuffled · Type · Timer On</span>
+            <span class="style-summary-edit">⚙️ Edit</span>
+          </button>
+          <button id="start-drill-btn" class="btn btn-primary btn-xl start-btn">
+            🚀 Start Drill!
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: ACTIVE DRILL SCREEN -->
+    <section id="view-drill" class="view" aria-label="Active Drill">
+      <div class="drill-top-bar">
+        <button id="exit-drill-btn" class="icon-btn" title="Exit drill" aria-label="Exit drill">✕</button>
+        <div class="drill-progress-wrap">
+          <div class="progress-track drill-progress-track">
+            <div id="drill-progress-bar" class="progress-fill" style="width: 0%"></div>
+          </div>
+          <span id="drill-progress-text" class="drill-progress-text">1 / 20</span>
+        </div>
+        <div id="drill-combo" class="combo-badge hidden">🔥 0</div>
+        <div id="drill-timer" class="timer-pill">⏱️ 0:00</div>
+      </div>
+
+      <div id="correction-banner" class="correction-banner hidden">
+        🩹 <strong>Kumon Check!</strong> Let's conquer the tricky ones together!
+      </div>
+
+      <div class="card drill-stage-card">
+        <div class="drill-mascot-row">
+          <div id="drill-mascot" class="mascot-mini"></div>
+          <div id="drill-speech" class="speech-bubble speech-sm">You've got this!</div>
+        </div>
+
+        <div class="equation-box">
+          <span id="eq-a" class="eq-num">7</span>
+          <span class="eq-op">×</span>
+          <span id="eq-b" class="eq-num">6</span>
+          <span class="eq-op">=</span>
+          <span id="eq-answer" class="eq-answer-slot">?</span>
+        </div>
+
+        <!-- Type Mode: On-screen Numpad -->
+        <div id="input-type-area" class="input-type-area">
+          <div class="numpad" id="numpad">
+            <button class="num-key" data-key="1">1</button>
+            <button class="num-key" data-key="2">2</button>
+            <button class="num-key" data-key="3">3</button>
+            <button class="num-key" data-key="4">4</button>
+            <button class="num-key" data-key="5">5</button>
+            <button class="num-key" data-key="6">6</button>
+            <button class="num-key" data-key="7">7</button>
+            <button class="num-key" data-key="8">8</button>
+            <button class="num-key" data-key="9">9</button>
+            <button class="num-key num-key-del" data-key="back" aria-label="Backspace">⌫</button>
+            <button class="num-key" data-key="0">0</button>
+            <button class="num-key num-key-go" data-key="enter">Check ✓</button>
+          </div>
+        </div>
+
+        <!-- Choice Mode: 4 Big Buttons -->
+        <div id="input-choice-area" class="input-choice-area hidden">
+          <div id="choice-grid" class="choice-grid"></div>
+        </div>
+      </div>
+
+      <!-- Duolingo-style Feedback Drawer -->
+      <div id="feedback-drawer" class="feedback-drawer hidden" role="status" aria-live="polite">
+        <div class="feedback-inner">
+          <div class="feedback-text-col">
+            <div id="feedback-title" class="feedback-title">Awesome!</div>
+            <div id="feedback-detail" class="feedback-detail"></div>
+          </div>
+          <button id="feedback-next-btn" class="btn btn-primary">Continue →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: DRILL RESULTS / KUMON STAMP -->
+    <section id="view-results" class="view" aria-label="Drill Results">
+      <div class="card results-card">
+        <div class="results-header">
+          <div id="results-mascot" class="mascot-stage mascot-bounce"></div>
+          <div id="results-stamp" class="kumon-stamp">100%<br /><span>SUPER!</span></div>
+        </div>
+
+        <h2 id="results-headline" class="results-headline">Ripper Job!</h2>
+        <p id="results-sub" class="results-sub">You finished your Kumon drill sheet!</p>
+
+        <div class="results-stats-grid">
+          <div class="result-stat">
+            <span class="result-stat-label">⏱️ Drill Time</span>
+            <span id="res-time" class="result-stat-val">0:45</span>
+            <span id="res-best-badge" class="best-badge hidden">🏆 NEW BEST!</span>
+          </div>
+          <div class="result-stat">
+            <span class="result-stat-label">🎯 First-Try Accuracy</span>
+            <span id="res-accuracy" class="result-stat-val">95%</span>
+          </div>
+          <div class="result-stat">
+            <span class="result-stat-label">⭐ Stars Earned</span>
+            <span id="res-stars" class="result-stat-val">+35</span>
+          </div>
+        </div>
+
+        <div id="res-tricky-box" class="tricky-review-box hidden">
+          <h3>🩹 Tricky Ones You Conquered</h3>
+          <div id="res-tricky-list" class="tricky-chips"></div>
+        </div>
+
+        <div class="results-actions">
+          <button id="res-retry-btn" class="btn btn-secondary">🔄 Go Again</button>
+          <button id="res-home-btn" class="btn btn-primary">🏠 Back Home</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 4: REWARDS & BUDDY SHOP -->
+    <section id="view-rewards" class="view" aria-label="Rewards and Shop">
+      <div class="card shop-preview-card">
+        <div id="shop-mascot" class="mascot-stage mascot-bounce"></div>
+        <div class="shop-preview-info">
+          <h2 id="shop-buddy-name" class="section-title">Kip the Koala</h2>
+          <p class="section-sub">Spend your stars to unlock cute new buddies and cool hats!</p>
+          <div class="shop-balance">Your Balance: <strong>⭐ <span id="shop-stars">0</span></strong></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="tabs-row">
+          <button class="tab-btn active" data-shop-tab="buddies">🐨 Buddies</button>
+          <button class="tab-btn" data-shop-tab="hats">🎩 Hats & Gear</button>
+          <button class="tab-btn" data-shop-tab="badges">🏆 Badges</button>
+        </div>
+
+        <div id="shop-grid" class="shop-grid"></div>
+      </div>
+    </section>
+
+    <!-- VIEW 5: PROGRESS & MASTERY CHART -->
+    <section id="view-progress" class="view" aria-label="Progress and Mastery">
+      <div class="card">
+        <h2 class="section-title">📊 Your 12×12 Mastery Map</h2>
+        <p class="section-sub">Watch your board turn green as you master each times table!</p>
+        <div class="legend-row">
+          <span class="legend-item"><i class="dot dot-none"></i> Not tried yet</span>
+          <span class="legend-item"><i class="dot dot-learning"></i> Practising</span>
+          <span class="legend-item"><i class="dot dot-good"></i> Getting strong</span>
+          <span class="legend-item"><i class="dot dot-master"></i> Mastered!</span>
+        </div>
+        <div class="heatmap-scroll">
+          <div id="mastery-heatmap" class="mastery-heatmap"></div>
+        </div>
+      </div>
+
+      <div class="card streak-cal-card">
+        <div class="cal-top-row">
+          <div>
+            <h2 class="section-title">📅 Practice Streak Calendar</h2>
+            <p class="section-sub" style="margin-bottom: 0;">Every lit-up day grows your maths superpower!</p>
+          </div>
+          <div class="cal-stats-mini">
+            <button id="cal-jump-streak-btn" type="button" class="cal-stat-chip cal-stat-btn" title="Jump to current streak">🔥 <strong id="cal-cur-streak">0</strong> now</button>
+            <span class="cal-stat-chip">🏆 <strong id="cal-best-streak">0</strong> best</span>
+            <span class="cal-stat-chip">✅ <strong id="cal-total-days">0</strong> <span id="cal-days-label">days</span></span>
+          </div>
+        </div>
+
+        <div class="cal-nav-row">
+          <button id="cal-prev-btn" class="icon-btn cal-nav-btn" aria-label="Previous month">‹</button>
+          <span id="cal-month-label" class="cal-month-label">December 2026</span>
+          <button id="cal-next-btn" class="icon-btn cal-nav-btn" aria-label="Next month">›</button>
+        </div>
+
+        <div class="cal-fixed-window">
+          <div id="streak-calendar" class="streak-calendar"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="section-title">📝 Recent Kumon Drills</h2>
+        <div id="history-list" class="history-list"></div>
+      </div>
+
+      <div class="card">
+        <div class="sync-header-row">
+          <div>
+            <h2 class="section-title">☁️ Cloud Sync & Backup</h2>
+            <p class="section-sub" style="margin-bottom:0;">Use a fun Sync Code to share your profile across laptop, iPad, or phone.</p>
+          </div>
+          <span id="sync-status-pill" class="sync-status-pill">Not linked</span>
+        </div>
+
+        <div id="sync-active-box" class="sync-code-box hidden">
+          <div class="sync-code-display">
+            <span class="option-label" style="margin-bottom:2px;">Your Sync Code</span>
+            <strong id="sync-code-value" class="sync-code-text">KOALA-4829</strong>
+          </div>
+          <div class="sync-code-btns">
+            <button id="copy-sync-code-btn" type="button" class="chip-btn">📋 Copy</button>
+            <button id="sync-now-btn" type="button" class="chip-btn">🔄 Sync Now</button>
+          </div>
+        </div>
+
+        <div id="sync-setup-box" class="sync-setup-box">
+          <button id="create-sync-code-btn" type="button" class="btn btn-primary">☁️ Create Sync Code</button>
+        </div>
+
+        <form id="link-sync-form" class="sync-link-row">
+          <input id="link-sync-input" class="text-input sync-input" type="text" maxlength="16" placeholder="Enter code (e.g. KOALA-4829)" />
+          <button type="submit" class="btn btn-secondary">Load</button>
+        </form>
+
+        <details class="offline-backup-details">
+          <summary>Offline Backup Code (Copy / Paste)</summary>
+          <div class="backup-actions" style="margin-top:10px;">
+            <button id="export-save-btn" class="btn btn-secondary">📋 Copy Backup Code</button>
+            <button id="import-save-btn" class="btn btn-secondary">📥 Restore Backup</button>
+          </div>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <!-- Bottom Tab Navigation -->
+  <nav id="bottom-nav" class="bottom-nav" aria-label="Main navigation">
+    <button class="nav-item active" data-view="home">
+      <span class="nav-icon">🏠</span>
+      <span class="nav-label">Practise</span>
+    </button>
+    <button class="nav-item" data-view="rewards">
+      <span class="nav-icon">🎁</span>
+      <span class="nav-label">Rewards</span>
+    </button>
+    <button class="nav-item" data-view="progress">
+      <span class="nav-icon">📊</span>
+      <span class="nav-label">Progress</span>
+    </button>
+  </nav>
+
+  <!-- Profile Switcher Modal -->
+  <div id="profile-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-card">
+      <div id="modal-mascot" class="mascot-mini modal-mascot"></div>
+      <h2 id="modal-title" class="section-title">Who's practising?</h2>
+      <p class="section-sub">Pick your profile or create a new one.</p>
+
+      <div id="existing-profiles" class="existing-profiles"></div>
+
+      <div class="modal-btn-stack">
+        <button id="open-create-profile-btn" type="button" class="btn btn-secondary btn-full">
+          ➕ Create a New Profile
+        </button>
+        <button id="modal-load-sync-btn" type="button" class="btn btn-outline btn-full">
+          ☁️ Load with Sync Code
+        </button>
+      </div>
+
+      <button id="close-profile-modal" class="btn-link modal-close-link hidden">Cancel</button>
+    </div>
+  </div>
+
+  <!-- Create New Profile Modal -->
+  <div id="create-profile-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="create-modal-title">
+    <div class="modal-card">
+      <div id="create-modal-mascot" class="mascot-mini modal-mascot"></div>
+      <h2 id="create-modal-title" class="section-title">Create a New Profile</h2>
+      <p class="section-sub">Your stars, streaks, and best times are saved right here on your device.</p>
+
+      <form id="new-profile-form" class="new-profile-form">
+        <label class="option-label" for="profile-name-input">Your Name</label>
+        <input id="profile-name-input" class="text-input" type="text" maxlength="18" placeholder="Enter your name..." required />
+
+        <div class="starter-pick">
+          <span class="option-label">Pick your starter buddy</span>
+          <div class="starter-options starter-options-3">
+            <label class="starter-card">
+              <input type="radio" name="starter-buddy" value="ribbon_kitty" checked />
+              <span class="starter-emoji">🎀</span>
+              <span>Mimi Kitty</span>
+            </label>
+            <label class="starter-card">
+              <input type="radio" name="starter-buddy" value="koala" />
+              <span class="starter-emoji">🐨</span>
+              <span>Kip Koala</span>
+            </label>
+            <label class="starter-card">
+              <input type="radio" name="starter-buddy" value="quokka" />
+              <span class="starter-emoji">🐹</span>
+              <span>Pip Quokka</span>
+            </label>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-full">Let's Go! 🚀</button>
+      </form>
+
+      <button id="close-create-profile-modal" class="btn-link modal-close-link hidden">← Back</button>
+    </div>
+  </div>
+
+  <!-- Quick Buddy Picker Modal (from Home avatar click) -->
+  <div id="buddy-picker-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="buddy-picker-title">
+    <div class="modal-card buddy-picker-card">
+      <div class="settings-modal-header">
+        <h2 id="buddy-picker-title" class="section-title" style="margin:0;">✨ Choose Your Buddy</h2>
+        <button id="close-buddy-picker-x" class="icon-btn" aria-label="Close buddy picker">✕</button>
+      </div>
+      <p class="section-sub" style="text-align:left; margin-top:4px;">Tap any unlocked buddy to switch, or unlock new ones with your ⭐ stars!</p>
+      <div id="buddy-picker-grid" class="buddy-picker-grid"></div>
+    </div>
+  </div>
+
+  <!-- Drill Settings Modal -->
+  <div id="settings-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title">
+    <div class="modal-card settings-modal-card">
+      <div class="settings-modal-header">
+        <h2 id="settings-modal-title" class="section-title" style="margin:0;">⚙️ Drill Style Settings</h2>
+        <button id="close-settings-x" class="icon-btn" aria-label="Close settings">✕</button>
+      </div>
+      <p class="section-sub" style="text-align:left; margin-top:4px;">Customise how your Kumon drill sheets work.</p>
+
+      <div class="settings-stack">
+        <div class="option-group">
+          <span class="option-label">Order</span>
+          <div class="segmented" id="opt-order">
+            <button class="seg-btn active" data-value="shuffled">🔀 Shuffled</button>
+            <button class="seg-btn" data-value="ordered">📶 In Order</button>
+          </div>
+        </div>
+
+        <div class="option-group">
+          <span class="option-label">Kumon Sheet Size</span>
+          <div class="segmented" id="opt-count">
+            <button class="seg-btn" data-value="10">10 Qs</button>
+            <button class="seg-btn active" data-value="20">20 Qs</button>
+            <button class="seg-btn" data-value="30">30 Qs</button>
+          </div>
+        </div>
+
+        <div class="option-group">
+          <span class="option-label">Answer Mode</span>
+          <div class="segmented" id="opt-mode">
+            <button class="seg-btn active" data-value="type">⌨️ Type</button>
+            <button class="seg-btn" data-value="choice">🎯 4 Choices</button>
+          </div>
+        </div>
+
+        <div class="option-group">
+          <span class="option-label">Timer Display</span>
+          <div class="segmented" id="opt-timer">
+            <button class="seg-btn active" data-value="show">⏱️ Show</button>
+            <button class="seg-btn" data-value="hide">🙈 Hide</button>
+          </div>
+        </div>
+      </div>
+
+      <button id="close-settings-done" class="btn btn-primary btn-full" style="margin-top:18px;">Done ✓</button>
+    </div>
+  </div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

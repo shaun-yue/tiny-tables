@@ -1,0 +1,7 @@
+name = "tiny-tables"
+compatibility_date = "2026-12-29"
+pages_build_output_dir = "."
+
+[[kv_namespaces]]
+binding = "TIMESTABLES_KV"
+id = "31840123f39b433cb6b68ce87b5e83bc"
