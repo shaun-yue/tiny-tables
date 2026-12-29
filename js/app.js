@@ -673,6 +673,7 @@ function startDrill() {
     inCorrections: false,
     answeredMain: 0,
     firstTryCorrect: 0,
+    earnedQuestionStars: 0,
     missedFacts: [],
     combo: 0,
     maxCombo: 0,
@@ -840,6 +841,27 @@ function handleNumpadKey(key) {
   slot.classList.toggle('filled', drill.typed.length > 0);
 }
 
+function calcQuestionStarValue(profile, a, b) {
+  // 1. Scale by table / equation difficulty (easy 1x & 10x scaled way down; tricky 6-9, 12 rewarded!)
+  let diffWeight = 1.1; // Medium: 3x, 4x
+  if (a === 1 || b === 1 || a === 10 || b === 10) {
+    diffWeight = 0.4;
+  } else if ([6, 7, 8, 9, 12].includes(a) || [6, 7, 8, 9, 12].includes(b)) {
+    diffWeight = 1.5;
+  } else if (a === 2 || b === 2 || a === 5 || b === 5 || a === 11 || b === 11) {
+    diffWeight = 0.8;
+  }
+
+  // 2. Progressively scale down as this individual equation becomes mastered
+  const mastery = getFactMasteryLevel(profile, a, b);
+  const masteryMult =
+    mastery === 'master' ? 0.15 :
+    mastery === 'good' ? 0.6 :
+    1.0; // 'none' or 'learning' earn full value
+
+  return diffWeight * masteryMult;
+}
+
 function submitAnswer(val, clickedBtn = null) {
   if (!drill || drill.locked) return;
   drill.locked = true;
@@ -865,6 +887,10 @@ function submitAnswer(val, clickedBtn = null) {
     drill.maxCombo = Math.max(drill.maxCombo, drill.combo);
     if (!drill.inCorrections) {
       drill.firstTryCorrect++;
+      drill.earnedQuestionStars += calcQuestionStarValue(profile, q.a, q.b);
+    } else {
+      // Conquering a correction still earns a small learning reward (half value)
+      drill.earnedQuestionStars += calcQuestionStarValue(profile, q.a, q.b) * 0.5;
     }
     profile.facts[factKey].correct++;
     profile.facts[factKey].streak++;
@@ -949,11 +975,13 @@ function finishDrill() {
     isNewBest = Boolean(prevBest);
   }
 
-  // Stars earned
-  const baseStars = Math.round(drill.totalMain * 1);
-  const accBonus = accuracy === 100 ? 15 : accuracy >= 80 ? 8 : 4;
+  // Stars earned — scaled by table difficulty & per-equation mastery
+  const baseStars = Math.round(drill.earnedQuestionStars);
+  const sheetFactor = drill.totalMain > 0 ? drill.earnedQuestionStars / drill.totalMain : 1;
+  const rawAccBonus = accuracy === 100 ? 15 : accuracy >= 80 ? 8 : 4;
+  const accBonus = Math.round(rawAccBonus * Math.min(1.2, Math.max(0.2, sheetFactor)));
   const dailyBonus = wasFirstToday ? 10 : 0;
-  const starsEarned = baseStars + accBonus + dailyBonus;
+  const starsEarned = Math.max(1, baseStars + accBonus + dailyBonus);
   profile.stars += starsEarned;
 
   // Save drill history
@@ -987,11 +1015,17 @@ function finishDrill() {
   if (accuracy === 100) {
     stampEl.innerHTML = `100%<br /><span>SUPER!</span>`;
     $('#results-headline').textContent = `Ripper Job, ${profile.name}!`;
-    $('#results-sub').textContent = 'Perfect Kumon sheet — every single one right on the first try!';
+    $('#results-sub').textContent =
+      sheetFactor < 0.55
+        ? 'Perfect sheet! Try trickier or unmastered tables next for big ⭐ bonuses!'
+        : 'Perfect Kumon sheet — every single one right on the first try!';
   } else if (accuracy >= 80) {
     stampEl.innerHTML = `${accuracy}%<br /><span>GREAT!</span>`;
     $('#results-headline').textContent = `Awesome Effort, ${profile.name}!`;
-    $('#results-sub').textContent = 'You conquered all your corrections too! 💪';
+    $('#results-sub').textContent =
+      sheetFactor < 0.55
+        ? 'Great job! Practise unmastered or trickier tables to earn even more ⭐!'
+        : 'You conquered all your corrections too! 💪';
   } else {
     stampEl.innerHTML = `DONE!<br /><span>100% FIXED</span>`;
     $('#results-headline').textContent = `You Did It, ${profile.name}!`;
