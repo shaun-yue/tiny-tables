@@ -1076,11 +1076,13 @@ function checkBadges(profile, run = {}) {
   if (masteredTables.length >= 6) grant('halfway_hero');
   if (masteredTables.length === 12) grant('grand_master');
 
-  // Collection milestones (exclude free 'none' hat)
+  // Collection & extra milestones (exclude free 'none' hat)
   const ownedHatsCount = (profile.unlockedHats || []).filter((h) => h !== 'none').length;
   if (ownedHatsCount >= 3) grant('fashionista');
   if (ownedHatsCount >= 10) grant('wardrobe_10');
   if ((profile.unlockedBuddies || []).length >= 6) grant('buddy_collector');
+  if ((profile.drillsToday || 0) >= 2) grant('daily_double');
+  if ((profile.stars || 0) >= 300) grant('star_saver');
 
   return unlocked;
 }

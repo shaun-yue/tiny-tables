@@ -50,7 +50,10 @@ export const HATS = [
   { id: 'pirate_hat', name: 'Captain Hat', icon: '🏴‍☠️', cost: 220, desc: 'Bold pirate hat with gold star trim' },
   { id: 'astro_helmet', name: 'Space Helmet', icon: '👩‍🚀', cost: 260, desc: 'Glossy bubble helmet for space maths' },
   { id: 'galaxy_halo', name: 'Cosmic Ring', icon: '🪐', cost: 280, desc: 'Orbiting pastel planet ring' },
-  { id: 'unicorn_horn', name: 'Unicorn Horn', icon: '🦄', cost: 300, desc: 'Magical swirling rainbow unicorn horn' }
+  { id: 'unicorn_horn', name: 'Unicorn Horn', icon: '🦄', cost: 300, desc: 'Magical swirling rainbow unicorn horn' },
+  { id: 'bear_ears', name: 'Teddy Ears Band', icon: '🧸', cost: 105, desc: 'Cozy fluffy teddy-bear ear headband' },
+  { id: 'sleep_mask', name: 'Dreamy Sleep Mask', icon: '🌙', cost: 140, desc: 'Pastel moon sleep mask for chill vibes' },
+  { id: 'poke_shades', name: 'Squad Shades', icon: '😎', cost: 240, desc: 'Cool pointy anime squad sunglasses' }
 ];
 
 export const BADGES = [
@@ -82,10 +85,12 @@ export const BADGES = [
   { id: 'tricky_tamer', name: 'Tricky Tamer', icon: '🐉', desc: 'Earn 3 stars on 6×, 7×, 8×, or 9×' },
   { id: 'halfway_hero', name: 'Halfway Hero', icon: '🌈', desc: 'Earn 3 stars on 6 different tables' },
   { id: 'grand_master', name: '12×12 Grand Master', icon: '🦄', desc: 'Earn 3 stars on all 12 times tables' },
-  // Collections
+  // Collections & extras
   { id: 'fashionista', name: 'Style Star', icon: '🎀', desc: 'Unlock 3 hats or gear items' },
   { id: 'wardrobe_10', name: 'Gear Collector', icon: '🎒', desc: 'Unlock 10 hats or gear items' },
-  { id: 'buddy_collector', name: 'Bestie Squad', icon: '🧸', desc: 'Unlock 6 different buddies' }
+  { id: 'buddy_collector', name: 'Bestie Squad', icon: '🧸', desc: 'Unlock 6 different buddies' },
+  { id: 'daily_double', name: 'Double Duty', icon: '✌️', desc: 'Complete 2 drills in one day' },
+  { id: 'star_saver', name: 'Star Saver', icon: '💰', desc: 'Save up 300 stars at once' }
 ];
 
 export function renderMascotSVG(buddy = 'ribbon_kitty', hat = 'none', mood = 'happy') {
@@ -574,6 +579,27 @@ function renderHatSVG(hat, eyeY) {
         <line x1="56" y1="15" x2="64" y2="13" stroke="#fff59d" stroke-width="3"/>
         <circle cx="44" cy="28" r="5" fill="#ce93d8" stroke="#4a2b36" stroke-width="2"/>
         <circle cx="76" cy="28" r="5" fill="#81d4fa" stroke="#4a2b36" stroke-width="2"/>
+      `;
+    case 'bear_ears':
+      return `
+        <path d="M32 39 Q60 22 88 39" fill="none" stroke="#8d6e63" stroke-width="4.5" stroke-linecap="round"/>
+        <circle cx="38" cy="23" r="10.5" fill="#a1887f" stroke="#4e342e" stroke-width="2.6"/>
+        <circle cx="38" cy="23" r="5.5" fill="#d7ccc8"/>
+        <circle cx="82" cy="23" r="10.5" fill="#a1887f" stroke="#4e342e" stroke-width="2.6"/>
+        <circle cx="82" cy="23" r="5.5" fill="#d7ccc8"/>
+      `;
+    case 'sleep_mask':
+      return `
+        <path d="M30 34 Q60 24 90 34 Q90 46 72 44 Q60 40 48 44 Q30 46 30 34 Z" fill="#ce93d8" stroke="#4a148c" stroke-width="2.6" stroke-linejoin="round"/>
+        <path d="M62 32 A4.5 4.5 0 1 0 62 40 A3.5 3.5 0 1 1 62 32 Z" fill="#fff59d"/>
+      `;
+    case 'poke_shades':
+      return `
+        <polygon points="24,${eyeY - 10} 56,${eyeY - 4} 46,${eyeY + 9}" fill="#263238" stroke="#102027" stroke-width="2.4" stroke-linejoin="round"/>
+        <polygon points="96,${eyeY - 10} 64,${eyeY - 4} 74,${eyeY + 9}" fill="#263238" stroke="#102027" stroke-width="2.4" stroke-linejoin="round"/>
+        <line x1="54" y1="${eyeY - 3}" x2="66" y2="${eyeY - 3}" stroke="#263238" stroke-width="3"/>
+        <line x1="33" y1="${eyeY - 6}" x2="46" y2="${eyeY - 2}" stroke="rgba(255,255,255,0.55)" stroke-width="2" stroke-linecap="round"/>
+        <line x1="87" y1="${eyeY - 6}" x2="74" y2="${eyeY - 2}" stroke="rgba(255,255,255,0.55)" stroke-width="2" stroke-linecap="round"/>
       `;
     default:
       return '';
