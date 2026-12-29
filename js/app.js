@@ -57,7 +57,7 @@ const ENCOURAGE_LINES = [
   "No worries! We'll try this one again at the end.",
   'Good try! Mistakes help your brain grow stronger.',
   "Nearly there! Let's remember this one for later.",
-  "You've got this! We'll conquer it in Kumon Check."
+  "You've got this! We'll conquer it in Koala Check."
 ];
 
 // ---------- DOM Helpers ----------
@@ -611,7 +611,7 @@ function syncSegmented(selector, value) {
   });
 }
 
-// ---------- Drill Engine (Kumon + Duolingo) ----------
+// ---------- Drill Engine (Koala + Duolingo) ----------
 function buildQuestionList(profile) {
   const tables = [...profile.prefs.selectedTables].sort((a, b) => a - b);
   const count = Number(profile.prefs.count) || 20;
@@ -716,7 +716,7 @@ function loadNextQuestion() {
       drill.inCorrections = true;
       drill.queue = drill.corrections.map((q) => ({ ...q, isCorrection: true }));
       drill.corrections = [];
-      showToast('🩹 Kumon Check! Fix the tricky ones!');
+      showToast('🩹 Koala Check! Fix the tricky ones!');
     } else {
       finishDrill();
       return;
@@ -917,7 +917,7 @@ function submitAnswer(val, clickedBtn = null) {
     profile.facts[factKey].wrong++;
     profile.facts[factKey].streak = 0;
 
-    // Queue for Kumon Check corrections
+    // Queue for Koala Check corrections
     drill.corrections.push({ a: q.a, b: q.b, answer: q.answer });
     if (!drill.missedFacts.some((m) => m.a === q.a && m.b === q.b)) {
       drill.missedFacts.push({ a: q.a, b: q.b, answer: q.answer });
@@ -1018,7 +1018,7 @@ function finishDrill() {
     $('#results-sub').textContent =
       sheetFactor < 0.55
         ? 'Perfect sheet! Try trickier or unmastered tables next for big ⭐ bonuses!'
-        : 'Perfect Kumon sheet — every single one right on the first try!';
+        : 'Perfect Koala sheet — every single one right on the first try!';
   } else if (accuracy >= 80) {
     stampEl.innerHTML = `${accuracy}%<br /><span>GREAT!</span>`;
     $('#results-headline').textContent = `Awesome Effort, ${profile.name}!`;

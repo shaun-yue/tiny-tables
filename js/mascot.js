@@ -60,7 +60,7 @@ export const BADGES = [
   // Drill milestones
   { id: 'first_drill', name: 'First Steps', icon: '🌱', desc: 'Complete your very first drill' },
   { id: 'drills_3', name: 'Warming Up', icon: '🌤️', desc: 'Complete 3 drills total' },
-  { id: 'drills_5', name: 'Kumon Kid', icon: '📝', desc: 'Complete 5 drills total' },
+  { id: 'drills_5', name: 'Koala Kid', icon: '📝', desc: 'Complete 5 drills total' },
   { id: 'drills_15', name: 'Practice Pro', icon: '🏅', desc: 'Complete 15 drills total' },
   { id: 'drills_30', name: 'Drill Champion', icon: '🏆', desc: 'Complete 30 drills total' },
   { id: 'drills_50', name: 'Maths Legend', icon: '👑', desc: 'Complete 50 drills total' },
@@ -69,7 +69,7 @@ export const BADGES = [
   { id: 'perfect_5', name: 'Perfectionist', icon: '💎', desc: 'Get 100% accuracy on 5 drills' },
   { id: 'combo_10', name: 'Combo Spark', icon: '⚡', desc: 'Get 10 answers in a row' },
   { id: 'combo_20', name: 'Unstoppable', icon: '☄️', desc: 'Get 20 answers in a row' },
-  { id: 'comeback_kid', name: 'Comeback Kid', icon: '🩹', desc: 'Conquer a Kumon Check correction round' },
+  { id: 'comeback_kid', name: 'Comeback Kid', icon: '🩹', desc: 'Conquer a Koala Check correction round' },
   // Streaks
   { id: 'streak_3', name: '3-Day Streak', icon: '🔥', desc: 'Practise 3 days in a row' },
   { id: 'streak_7', name: 'Week Warrior', icon: '🌟', desc: 'Practise 7 days in a row' },
